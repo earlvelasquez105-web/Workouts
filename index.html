@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workout Tracker</title>
+
+<style>
+body{
+font-family: Arial, sans-serif;
+background: linear-gradient(135deg,#0f766e,#22c55e);
+margin:0;
+padding:20px;
+color:#0f172a;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+background:white;
+padding:25px;
+border-radius:14px;
+box-shadow:0 10px 30px rgba(0,0,0,0.15);
+}
+
+h1{text-align:center;}
+
+.calendar{
+display:grid;
+grid-template-columns:repeat(7,1fr);
+gap:6px;
+margin-top:20px;
+}
+
+.day{
+padding:12px;
+background:#ecfeff;
+border-radius:8px;
+text-align:center;
+cursor:pointer;
+border:1px solid #a5f3fc;
+font-weight:bold;
+}
+
+.day:hover{
+background:#cffafe;
+}
+
+.day.active{
+background:#0f766e;
+color:white;
+}
+
+.section{
+margin-top:25px;
+}
+
+input{
+padding:10px;
+margin:5px 0;
+width:100%;
+border-radius:6px;
+border:1px solid #cbd5e1;
+}
+
+button{
+padding:10px;
+margin-top:10px;
+background:#0f766e;
+color:white;
+border:none;
+border-radius:6px;
+font-weight:bold;
+cursor:pointer;
+width:100%;
+}
+
+button:hover{background:#0d9488;}
+
+.workoutItem{
+padding:10px;
+border-bottom:1px solid #d1fae5;
+display:flex;
+justify-content:space-between;
+}
+
+.deleteBtn{
+background:#ef4444;
+padding:4px 8px;
+font-size:12px;
+width:auto;
+border-radius:4px;
+}
+
+.deleteBtn:hover{background:#dc2626;}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Workout Tracker</h1>
+
+<div class="calendar" id="calendar"></div>
+
+<div class="section">
+<h3 id="selectedDateTitle"></h3>
+
+<input id="exercise" placeholder="Exercise">
+<input id="weight" placeholder="Weight">
+<input id="reps" placeholder="Reps">
+
+<button onclick="addWorkout()">Add Workout</button>
+
+<div id="log"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let workouts = JSON.parse(localStorage.getItem("workoutLog")) || {};
+
+let selectedDate = new Date().toISOString().split('T')[0];
+
+function save(){
+localStorage.setItem("workoutLog",JSON.stringify(workouts));
+}
+
+function buildCalendar(){
+
+let calendar=document.getElementById("calendar");
+calendar.innerHTML="";
+
+let today=new Date();
+let year=today.getFullYear();
+let month=today.getMonth();
+
+let daysInMonth=new Date(year,month+1,0).getDate();
+
+for(let i=1;i<=daysInMonth;i++){
+
+let date=`${year}-${String(month+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+
+let day=document.createElement("div");
+day.className="day";
+day.innerText=i;
+
+if(date===selectedDate) day.classList.add("active");
+
+if(workouts[date]){
+day.style.border="2px solid #0f766e";
+}
+
+day.onclick=()=>{
+selectedDate=date;
+render();
+buildCalendar();
+};
+
+calendar.appendChild(day);
+
+}
+
+}
+
+function addWorkout(){
+
+let exercise=document.getElementById("exercise").value;
+let weight=document.getElementById("weight").value;
+let reps=document.getElementById("reps").value;
+
+if(exercise==="") return;
+
+if(!workouts[selectedDate]) workouts[selectedDate]=[];
+
+workouts[selectedDate].push({exercise,weight,reps});
+
+save();
+render();
+
+}
+
+function deleteWorkout(i){
+
+workouts[selectedDate].splice(i,1);
+
+if(workouts[selectedDate].length===0) delete workouts[selectedDate];
+
+save();
+render();
+buildCalendar();
+
+}
+
+function render(){
+
+let log=document.getElementById("log");
+let title=document.getElementById("selectedDateTitle");
+
+log.innerHTML="";
+
+title.innerText="Workouts for " + selectedDate;
+
+if(!workouts[selectedDate]) return;
+
+workouts[selectedDate].forEach((w,i)=>{
+
+let div=document.createElement("div");
+div.className="workoutItem";
+
+div.innerHTML=`
+<span>${w.exercise} — ${w.weight} lbs x ${w.reps}</span>
+<button class="deleteBtn" onclick="deleteWorkout(${i})">Delete</button>
+`;
+
+log.appendChild(div);
+
+});
+
+}
+
+buildCalendar();
+render();
+
+</script>
+
+</body>
+</html>
